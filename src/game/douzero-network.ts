@@ -1,4 +1,5 @@
 // Inference for the fixed JaipurDouZero architecture, using FP32 row-major weights.
+export const MARGIN_TOP5_PARAMETERS = 2302849 + 513;
 type LinearLayer = { weight: Float32Array; bias: Float32Array; width: number };
 
 function linear(input: Float32Array, layer: LinearLayer, output: Float32Array) {
@@ -16,12 +17,13 @@ export class DouzeroNetwork {
   private readonly input!: LinearLayer;
   private readonly recurrent!: LinearLayer;
   private readonly transformer?: HistoryTransformer;
+  private readonly marginHead?: LinearLayer;
   private readonly layers: LinearLayer[];
 
   constructor(buffer: ArrayBuffer) {
     const header = new DataView(buffer);
     const format = header.getUint32(4, true);
-    const count = format === 1 ? 1284097 : format === 2 ? 2302849 : 0;
+    const count = format === 1 ? 1284097 : format === 2 ? 2302849 : format === 8 ? MARGIN_TOP5_PARAMETERS : 0;
     if (!count || buffer.byteLength !== 16 + count * 4 ||
         header.getUint32(0, true) !== 0x4a445a52 ||
         header.getUint32(12, true) !== count)
@@ -35,7 +37,7 @@ export class DouzeroNetwork {
       at += length;
       return result;
     };
-    if (format === 2) this.transformer = new HistoryTransformer(take);
+    if (format === 2 || format === 8) this.transformer = new HistoryTransformer(take);
     else {
       const inputWeight = take(512 * 26);
       const recurrentWeight = take(512 * 128);
@@ -46,10 +48,11 @@ export class DouzeroNetwork {
       const rows = index === 5 ? 1 : 512;
       return { weight: take(rows * width), bias: take(rows), width };
     });
+    if (format === 8) this.marginHead = { weight: take(512), bias: take(1), width: 512 };
     if (at !== weights.length) throw Error("模型参数数量不匹配");
   }
 
-  score(history: number[][], state: number[], actions: number[][]): Float32Array {
+  score(history: number[][], state: number[], actions: number[][], useMargin = false): Float32Array {
     if (history.length !== 16 || history.some((row) => row.length !== 26) ||
         state.length !== 146 || !actions.length ||
         actions.some((row) => row.length !== 24) ||
@@ -83,6 +86,7 @@ export class DouzeroNetwork {
       common[row] = sum;
     }
     const scores = new Float32Array(actions.length);
+    const margins = useMargin && this.marginHead ? new Float32Array(actions.length) : undefined;
     let current = new Float32Array(512);
     let next = new Float32Array(512);
     const result = new Float32Array(1);
@@ -101,6 +105,19 @@ export class DouzeroNetwork {
       }
       linear(current, this.layers[5], result);
       scores[index] = result[0];
+      if (margins && this.marginHead) {
+        linear(current, this.marginHead, result);
+        margins[index] = result[0];
+      }
+    }
+    if (margins) {
+      let bestQ = 0;
+      for (let i = 1; i < scores.length; i++) if (scores[i] > scores[bestQ]) bestQ = i;
+      const reference = margins[bestQ];
+      for (let i = 0; i < scores.length; i++) {
+        // The auxiliary head predicts terminal point difference in units of 30 points.
+        scores[i] += 0.1 * Math.tanh((margins[i] - reference) * 30 / 10);
+      }
     }
     if (!scores.every(Number.isFinite)) throw Error("实验模型评分无效");
     return scores;

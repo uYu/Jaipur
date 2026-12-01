@@ -1,0 +1,49 @@
+{
+  "name": "72 小时 Top5平均＋分差",
+  "version": 226795,
+  "model_spec": {
+    "width": 512,
+    "depth": 5,
+    "history_encoder": "transformer256",
+    "auxiliary": "opponent-hand-score-margin"
+  },
+  "sources": [
+    {
+      "version": 296944,
+      "sha256": "67b5ba0e77a81e906eac9f457cd28026275da8be64b3882be2365f0d173317bf",
+      "samples": 6790641577,
+      "developmentWinRate": 0.55
+    },
+    {
+      "version": 268098,
+      "sha256": "bb3d6ec9dc322d30f2b4b89b7b77e4c82b3d57dc95d91d92ca020471e6752267",
+      "samples": 6122536092,
+      "developmentWinRate": 0.525
+    },
+    {
+      "version": 206172,
+      "sha256": "b3baf2dcdf210748cb8bfe3416346f436a54b0275dcf83215a4dbf11d7aae21f",
+      "samples": 4690409716,
+      "developmentWinRate": 0.515
+    },
+    {
+      "version": 185511,
+      "sha256": "59af674dabe2e4e01342f2ba7f5eff41831cc0acff0f7c1179d6e8d1b83deca0",
+      "samples": 4213096489,
+      "developmentWinRate": 0.515
+    },
+    {
+      "version": 226795,
+      "sha256": "6a3c30ce1acc8f732c54466e91461a6cc0b65b088c00e6983106d3f180cbf8f8",
+      "samples": 5166971436,
+      "developmentWinRate": 0.5
+    }
+  ],
+  "checkpointSha256": "305a0912d76c437fdb215ccab2550e16d69656b1872fdd1f5cde8aa01eb986ed",
+  "assetSha256": "a02fc546c281c56cdb8cb211bb953012a84a33d705b0f8fd7424a2c1bf83f13e",
+  "precision": "fp32",
+  "marginLabelPoints": 30,
+  "marginScalePoints": 10,
+  "marginCapQ": 0.1,
+  "reference": "first maximum-Q action"
+}

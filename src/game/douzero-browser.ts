@@ -1,13 +1,13 @@
 import { loadCachedModel, type ModelLoadProgress } from "./model-cache.ts";
 import type { Observation } from "./ai.ts";
 import { dmcAction, dmcActions, dmcState } from "./dmc.ts";
-import { DouzeroNetwork } from "./douzero-network.ts";
+import { DouzeroNetwork, MARGIN_TOP5_PARAMETERS } from "./douzero-network.ts";
 import { findEndgameWinningAction } from "./endgame.ts";
 
-export const DEFAULT_DOUZERO_MODEL_NAME = "TF＋手牌 Top5平均";
-export const DEFAULT_DOUZERO_VERSION = 241551;
+export const DEFAULT_DOUZERO_MODEL_NAME = "72 小时 Top5平均＋分差";
+export const DEFAULT_DOUZERO_VERSION = 226795;
 export const DEFAULT_DOUZERO_MODEL_URL = new URL(
-  "./models/history-transformer-hand-top5-average.bin",
+  "./models/margin-top5-72h.bin",
   import.meta.url,
 );
 
@@ -24,7 +24,7 @@ export function loadDouzeroNetwork(
   if (!network) {
     network = loadCachedModel(
       DEFAULT_DOUZERO_MODEL_URL.href,
-      16 + 2302849 * 4,
+      16 + MARGIN_TOP5_PARAMETERS * 4,
       (bytes) => {
         const model = new DouzeroNetwork(bytes);
         if (model.version !== DEFAULT_DOUZERO_VERSION)
@@ -81,6 +81,7 @@ function scoreActions(
     history,
     state,
     actions.map((action) => dmcAction(observation, action)),
+    true,
   );
   let best = 0;
   for (let i = 1; i < scores.length; i++)

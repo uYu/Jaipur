@@ -44,6 +44,11 @@ def main():
         linear("transformer.output", 128, 256)
     for i in range(6):
         linear(f"mlp.{2*i}", 1 if i == 5 else 512, 298 if i == 0 else 512)
+    has_margin = spec.get("auxiliary") == "opponent-hand-score-margin"
+    if has_margin:
+        if encoder != "transformer256":
+            raise ValueError("Browser margin policy requires the Transformer encoder")
+        linear("margin_head", 1, 512)
     tensors = saved["model"]
     for key, shape in shapes:
         if tuple(tensors[key].shape) != shape:
@@ -52,6 +57,8 @@ def main():
         raise ValueError("Unexpected checkpoint tensors")
     weights = np.concatenate([tensors[key].detach().numpy().ravel() for key, _ in shapes]).astype("<f4")
     format_version = 2 if encoder == "transformer256" else 1
+    if has_margin:
+        format_version = 8
     if not np.isfinite(weights).all():
         raise ValueError("Checkpoint contains nonfinite weights")
     args.output.parent.mkdir(parents=True, exist_ok=True)

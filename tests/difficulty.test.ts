@@ -102,7 +102,7 @@ test("the actual high difficulty worker uses the default TF hand Top5 average mo
   };
   globalThis.self = worker as any;
   globalThis.fetch = async (resource) => {
-    assert.match(String(resource), /\/history-transformer-hand-top5-average\.bin$/);
+    assert.match(String(resource), /\/margin-top5-72h\.bin$/);
     return new Response(buffer);
   };
   try {
@@ -113,7 +113,7 @@ test("the actual high difficulty worker uses the default TF hand Top5 average mo
       });
       const reply = messages.at(-1);
       assert.equal(reply.error, undefined);
-      assert.match(reply.algorithm, /Top5平均/);
+      assert.match(reply.algorithm, /Top5平均＋分差/);
       assert.deepEqual(reply.action, expected);
       assert.equal(actionError(state, reply.action), null);
     }
